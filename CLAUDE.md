@@ -13,6 +13,14 @@ Proprietary and Confidential – TwoFish Enterprises.
 - Ask before changing the data model or the tech stack.
 - Keep the repository private. Never commit secrets, API keys or client data.
 
+## Security architecture (see BRIEF.md, "How the pieces fit"; diagram in docs/architecture.png)
+- Secret keys (Claude API, R2, Supabase service role) live only in the Cloudflare Worker. Never put them in the React app: anything in the app can be seen by anyone.
+- Only Supabase's public anon key may be in the app; protect data with Supabase row-level security.
+- Every sensitive request (uploads, photo links, cost vault, calculations, outside APIs) goes app → Worker. The Worker verifies the Supabase login and role first.
+- All survey photos go to the private R2 bucket; serve them only through short-lived signed links from the Worker. The public bucket holds only app assets such as the logo.
+- Workbook calculations run in the Worker; formulas never ship to the phone.
+- Offline first: save to the device, then sync through the Worker when online.
+
 ## Stack (see BRIEF.md for details)
 - Front end: React + TypeScript, Vite, installable PWA (iPhone, iPad, Android).
 - Database and logins: Supabase.

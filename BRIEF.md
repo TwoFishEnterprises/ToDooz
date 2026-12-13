@@ -112,6 +112,38 @@ ToDooz will be an installable web app (PWA) that runs in the browser on iPhone, 
 | Reports | .docx generated from an AESS Word template | Matches the reports clients already receive |
 | Code and hosting | GitHub (Drew's account) + Cloudflare Pages | Free hosting on the same Cloudflare account; every change deployed automatically |
 
+## How the pieces fit
+
+The phone app never holds a secret key: every sensitive request goes through the Cloudflare Worker, which checks the person's login before it does anything.
+
+&#91;embedded content: How the pieces fit · 7 parts\]
+
+Think of ToDooz as a restaurant:
+
+| Part | Restaurant role | What it does |
+| --- | --- | --- |
+| ToDooz app (React) | Dining room | The screens, buttons and forms people use; saves findings and photos on the phone first so work never stops without signal |
+| GitHub | Recipe book | Holds the code and every change; saving a change starts an update to the live app |
+| Cloudflare Pages | Building | Hosts the app on the internet and republishes it automatically when GitHub changes |
+| Supabase | Front desk and filing cabinet | Sign-up, login, roles, and the survey data |
+| Cloudflare Worker | Security guard | Checks the login with Supabase, then handles uploads, cost-vault requests, calculations and outside services |
+| Cloudflare R2 | Storage room | Photos and files; all survey photos on the locked shelf |
+| Claude API and other services | Outside suppliers | AI photo drafts and similar services, reached only through the Worker |
+
+**A typical photo upload:**
+
+1. The surveyor takes a photo; the app saves it on the phone right away.
+2. When there is signal, the app sends it to the Worker with the surveyor's login.
+3. The Worker confirms the login with Supabase, then saves the photo on R2's locked shelf.
+4. To show a photo later, the Worker hands out a short-lived link to a logged-in user with the right role.
+
+**Rules:**
+
+- Secret keys (Claude API, R2, Supabase service role) live only on the Worker, never in the app. Anything in the app can be seen by anyone.
+- Supabase's public "anon" key may sit in the app; row-level security rules decide who can read what.
+- Client photos never go on R2's public shelf; it holds only things like the app logo.
+- The Worker checks the role before returning anything from the cost vault, and it runs the workbook calculations so the formulas never reach the phone.
+
 ## Security and confidentiality
 
 ToDooz holds TwoFish's proprietary methodology and clients' building data, so access is locked down by default.
